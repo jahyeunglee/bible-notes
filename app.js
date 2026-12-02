@@ -2,7 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const cache = new Map();
-const state = { book: null, data: null, ch: 1, v: 1, expandAll: false, sel: null }; // sel: 선택한 절 범위 { a, b } (없으면 null)
+const state = { book: null, data: null, ch: 1, v: 1, sel: null }; // sel: 선택한 절 범위 { a, b } (없으면 null)
 
 /**
  * Claude Docs에서 내보낸 마크다운을 책 데이터로 바꾼다.
@@ -100,9 +100,12 @@ function syncPicker() {
   $("bar-title").textContent = `${state.book.name} ${state.ch}장`;
 }
 
-// 큰 장 제목이 위로 사라지면 상단 바의 KO-GRC 자리에 작은 장 제목을 띄운다
+// 상단 바 왼쪽: 책 제목(1장에만 있음)이 보이면 KO-GRC, 안 보이면(2장부터, 또는 스크롤로 사라지면) 작은 장 제목
+let titleVisible = true;
+const updateBar = () => document.querySelector(".topbar").classList.toggle("compact", $("titlebar").hidden || !titleVisible);
 new IntersectionObserver(([entry]) => {
-  document.querySelector(".topbar").classList.toggle("compact", !entry.isIntersecting && entry.boundingClientRect.top < 0 + 80);
+  titleVisible = entry.isIntersecting || entry.boundingClientRect.top > 80;
+  updateBar();
 }, { rootMargin: "-64px 0px 0px 0px" }).observe($("ref-title"));
 
 /** 헬라어 바로 아래 새한글성경(대조). 번역이 없으면 빈 문자열. */
@@ -165,12 +168,12 @@ function chapterNav() {
 
 /** 선택 범위(state.sel)를 화면에 반영: 선택한 절은 파란 배경 + 분석 펼침, 아래 선택 막대 표시 */
 function applySelection() {
-  const { sel, expandAll } = state;
+  const { sel } = state;
   document.querySelectorAll(".verse").forEach((el) => {
     const v = +el.dataset.v;
     const on = !!sel && v >= sel.a && v <= sel.b;
     el.classList.toggle("current", on);
-    setOpen(el, expandAll || on);
+    setOpen(el, on);
   });
   $("sel-bar").hidden = !sel;
 }
@@ -204,7 +207,10 @@ function setSelection(sel) {
 function highlightVerse(scroll) {
   const { ch, v, book } = state;
   applySelection();
-  $("ref-title").textContent = `${book.name} ${ch}장`;
+  // 책 제목과 일러두기는 각 책의 첫 장에서만
+  $("titlebar").hidden = ch !== chapters(state.data)[0];
+  $("ref-title").textContent = book.name;
+  updateBar();
   document.title = `${book.name} ${ch}장 · KO-GRC`;
   if (!scroll) return;
   // 장의 첫 절이면 맨 위(제목·요점)부터, 아니면 그 절로
@@ -260,13 +266,6 @@ $("content").addEventListener("click", (e) => {
   setSelection(nextSelection(state.sel, +head.parentElement.dataset.v));
 });
 $("btn-sel-clear").addEventListener("click", () => setSelection(null));
-
-$("btn-expand").addEventListener("click", () => {
-  state.expandAll = !state.expandAll;
-  $("btn-expand").textContent = state.expandAll ? "분석 모두 접기" : "분석 모두 펼치기";
-  if (state.expandAll) applySelection();
-  else setSelection(null); // 모두 접기: 선택(파란 표시)도 해제해 흰 배경만
-});
 
 $("btn-intro").addEventListener("click", () => $("intro-dialog").showModal());
 $("btn-close").addEventListener("click", () => $("intro-dialog").close());

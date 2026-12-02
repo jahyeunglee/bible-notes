@@ -6,13 +6,12 @@
   const el = $("content");
   const DECIDE = 10;      // 이만큼 움직여야 가로/세로 판단
   // 본문은 MAX까지만 끌려온다. MAX 끝까지 끌고 놓아야 넘어가고, 그 전에 놓으면 제자리.
-  const maxPull = () => Math.max(64, Math.min(96, innerWidth * 0.18)); // 폰 약 70px, 데스크톱 96px
+  const maxPull = () => Math.max(32, Math.min(48, innerWidth * 0.09)); // 폰 약 35px, 데스크톱 48px
   const EDGE_PULL = 0.35; // 맨 앞·맨 끝 장에서는 손가락의 35%만 따라오고 넘어가지 않음
   let drag = null;        // { x, y, time, horizontal, canGo, dx, mouse }
 
   const GAP = 16;          // 장과 장 사이 회색 틈
   const DURATION = 260;
-  // 본문이 한 장의 종이처럼 밀리고, 옆으로 회색 바탕이 드러난다 (CSS .is-swiping)
   let pos = 0;
   const setX = (x, animate) => {
     pos = x;
