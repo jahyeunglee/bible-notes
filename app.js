@@ -165,7 +165,7 @@ function highlightVerse(scroll) {
     setOpen(el, expandAll || isCur || el.classList.contains("open") && !scroll);
   });
   $("ref-title").textContent = `${book.name} ${ch}장`;
-  document.title = `${book.name} ${ch}장 · 헬라어 원문 노트`;
+  document.title = `${book.name} ${ch}장 · KO-GRC`;
   if (scroll) $(`v-${ch}-${v}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
