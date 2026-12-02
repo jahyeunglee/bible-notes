@@ -95,9 +95,15 @@ async function loadBook(book) {
 
 const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
+// 본문 선택 버튼은 "본문 선택" 그대로 두고, 지금 장은 큰 제목과 (스크롤하면) 위쪽 작은 제목으로만 보여 준다
 function syncPicker() {
-  $("btn-picker").textContent = `${state.book.name} ${state.ch}장 ${state.v}절`;
+  $("bar-title").textContent = `${state.book.name} ${state.ch}장`;
 }
+
+// 큰 장 제목이 위로 사라지면 상단 바의 KO-GRC 자리에 작은 장 제목을 띄운다
+new IntersectionObserver(([entry]) => {
+  document.querySelector(".topbar").classList.toggle("compact", !entry.isIntersecting && entry.boundingClientRect.top < 0 + 80);
+}, { rootMargin: "-64px 0px 0px 0px" }).observe($("ref-title"));
 
 /** 헬라어 바로 아래 새한글성경(대조). 번역이 없으면 빈 문자열. */
 function koLine(v) {

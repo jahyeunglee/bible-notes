@@ -6,6 +6,7 @@
   const ITEMS = [
     { key: "greek", label: "헬라어 본문", sample: "Ἀρχὴ τοῦ εὐαγγελίου Ἰησοῦ χριστοῦ" },
     { key: "ko", label: "새한글 본문", sample: "예수 그리스도, 곧 하나님의 아들의 복음의 시작." },
+    { key: "section", label: "소주제·요점", sample: "<b>1:1–17 예수 그리스도의 족보</b> · 요점: 마태는 …" },
     { key: "notes", label: "설명문", sample: "현재·능동·직설·3단. \"준비할 것이다\"" },
   ];
   const STORE = "fontScale";
