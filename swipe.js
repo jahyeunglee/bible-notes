@@ -5,10 +5,9 @@
 (() => {
   const el = $("content");
   const DECIDE = 10;      // 이만큼 움직여야 가로/세로 판단
-  const COMMIT = 0.25;    // 화면 너비의 25% 넘게 끌면 넘김
-  const FLICK = 0.5;      // 또는 빠르게 튕기면 (px/ms)
-  const EDGE_PULL = 0.35; // 끝에서는 손가락의 35%만 따라옴
-  const EDGE_MAX = 80;
+  // 본문은 MAX까지만 끌려온다. MAX 끝까지 끌고 놓아야 넘어가고, 그 전에 놓으면 제자리.
+  const maxPull = () => Math.max(64, Math.min(96, innerWidth * 0.18)); // 폰 약 70px, 데스크톱 96px
+  const EDGE_PULL = 0.35; // 맨 앞·맨 끝 장에서는 손가락의 35%만 따라오고 넘어가지 않음
   let drag = null;        // { x, y, time, horizontal, canGo, dx, mouse }
 
   const GAP = 16;          // 장과 장 사이 회색 틈
@@ -45,7 +44,9 @@
       if (drag.mouse) { document.body.classList.add("is-dragging"); getSelection().removeAllRanges(); }
     }
     drag.canGo = !!neighbor(rawX > 0 ? -1 : 1);
-    drag.dx = drag.canGo ? rawX : Math.sign(rawX) * Math.min(Math.abs(rawX) * EDGE_PULL, EDGE_MAX);
+    const max = maxPull();
+    drag.dx = Math.sign(rawX) * Math.min(Math.abs(rawX) * (drag.canGo ? 1 : EDGE_PULL), drag.canGo ? max : max * 0.6);
+    drag.full = drag.canGo && Math.abs(rawX) >= max;
     setX(drag.dx, false);
     return true;
   }
@@ -54,10 +55,9 @@
   function release(time) {
     document.body.classList.remove("is-dragging");
     if (!drag?.horizontal) { drag = null; return false; }
-    const { dx, canGo } = drag;
-    const speed = Math.abs(dx) / Math.max(time - drag.time, 1);
+    const { dx, canGo, full } = drag;
     drag = null;
-    if (!canGo || (Math.abs(dx) < innerWidth * COMMIT && !(speed > FLICK && Math.abs(dx) > 40))) { setX(0, true); return true; }
+    if (!canGo || !full) { setX(0, true); return true; }
     const dir = Math.sign(dx);
     const away = dir * (el.offsetWidth + GAP);
     setX(away, true); // 끌던 방향으로 끝까지 내보내고
