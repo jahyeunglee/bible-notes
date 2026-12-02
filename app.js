@@ -100,9 +100,13 @@ function syncPicker() {
   $("bar-title").textContent = `${state.book.name} ${state.ch}장`;
 }
 
-// 상단 바 왼쪽: 책 제목(1장에만 있음)이 보이면 KO-GRC, 안 보이면(2장부터, 또는 스크롤로 사라지면) 작은 장 제목
+// 상단 바 왼쪽: 맨 위에서는 KO-GRC, 내려가면 작은 장 제목.
+// 1장은 큰 책 제목이 위로 사라질 때, 2장부터(책 제목 없음)는 조금이라도 내려가면 바뀐다.
 let titleVisible = true;
-const updateBar = () => document.querySelector(".topbar").classList.toggle("compact", $("titlebar").hidden || !titleVisible);
+const SCROLL_COMPACT = 24;
+const updateBar = () => document.querySelector(".topbar").classList.toggle("compact",
+  $("titlebar").hidden ? scrollY > SCROLL_COMPACT : !titleVisible);
+addEventListener("scroll", () => { if ($("titlebar").hidden) updateBar(); }, { passive: true });
 new IntersectionObserver(([entry]) => {
   titleVisible = entry.isIntersecting || entry.boundingClientRect.top > 80;
   updateBar();
