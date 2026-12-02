@@ -2,9 +2,9 @@
 // 우리 사이트 파일(책 내용 포함)은 "네트워크 우선": 온라인이면 항상 최신 파일을 받아 오고, 오프라인이면 마지막으로 받은 것을 씀.
 // 그래서 books/ 파일이나 books.js 를 서버에서 고치면 앱을 다시 설치하지 않아도 다음 실행 때 바로 반영됨.
 // 이 파일(sw.js) 자체를 고쳤을 때만 CACHE 이름을 바꾸면 됨.
-const CACHE = "notes-v5";
+const CACHE = "notes-v6";
 const SHELL = [
-  "./", "index.html", "style.css", "app.js", "picker.js", "swipe.js", "smooth-scroll.js", "settings.js", "books.js",
+  "./", "index.html", "style.css", "app.js", "picker.js", "swipe.js", "smooth-scroll.js", "settings.js", "copy.js", "books.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png",
 ];
 

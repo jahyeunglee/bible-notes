@@ -29,7 +29,7 @@
 
   function begin(x, y, time, target, mouse) {
     const zoomed = window.visualViewport && visualViewport.scale > 1.01; // 확대한 상태에선 좌우 이동이 화면 이동이어야 함
-    drag = zoomed || target.closest(".md table, a, .chapter-nav") ? null
+    drag = zoomed || target.closest(".md table, a, .chapter-nav, .verse-tools") ? null
       : { x, y, time, horizontal: null, canGo: false, dx: 0, mouse };
   }
 

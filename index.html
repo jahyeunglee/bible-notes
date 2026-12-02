@@ -58,6 +58,17 @@
     </div>
   </dialog>
 
+  <dialog id="copy-dialog" class="copy-dialog" aria-labelledby="copy-title">
+    <p id="copy-title" class="copy-title">복사할 본문을 골라 주세요.</p>
+    <div class="copy-choices">
+      <button type="button" data-copy-kind="greek">헬라어 원문</button>
+      <button type="button" data-copy-kind="ko">새한글성경</button>
+      <button type="button" data-copy-kind="both">둘 다</button>
+      <button type="button" data-copy-kind="cancel" class="copy-cancel">복사 취소</button>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <dialog id="picker-dialog" class="picker-dialog" tabindex="-1" aria-labelledby="picker-title">
     <div class="dialog-head">
       <h2 id="picker-title">성경 목차</h2>
@@ -87,6 +98,7 @@
   <script src="swipe.js"></script>
   <script src="smooth-scroll.js"></script>
   <script src="settings.js"></script>
+  <script src="copy.js"></script>
   <script>
     // 앱으로 설치·오프라인 사용을 위한 서비스 워커 (http://localhost 또는 https 에서만 동작)
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW 등록 실패", e));
