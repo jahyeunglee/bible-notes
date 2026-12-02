@@ -148,6 +148,11 @@ function pressKey(k) {
   if (k === "절") return validV() && finish(+query.v);
   if (stage === "book" && CHO.includes(k)) {
     query.cho += k;
+    const hits = window.BOOKS.filter(bookMatches);
+    if (hits.length === 1) { // 맞는 책이 하나만 남으면 바로 그 책의 장 번호로 (ㄱㄹㄷ은 고린도전·후서가 남으니 기다림)
+      const typed = query.cho;
+      return selectBook(hits[0].id).then(() => { query.cho = typed; });
+    }
     const target = targetBook();
     renderPicker();
     if (target) showBook(target.id); // 맨 위 책의 장 칸을 미리 보여 준다
@@ -212,6 +217,7 @@ $("picker-dialog").addEventListener("keydown", (e) => {
   const confirm = e.key === "Enter" || e.key === " " || e.key === ":" || e.key === ".";
   if (/^[0-9]$/.test(e.key)) pressKey(e.key);
   else if (cho && query.stage === "book") pressKey(cho);
+  else if (cho && query.stage === "ch" && !query.ch && query.cho && choseong(pickedBook().name).startsWith(query.cho + cho)) query.cho += cho; // 자동 선택 뒤 남은 초성(ㄱ 다음 ㄹㄷㅇ)은 그냥 흘려보냄
   else if (cho && query.stage !== "book" && !query.ch && !query.v) { // 숫자 대신 글자를 치면 책 찾기로
     Object.assign(query, { stage: "book", cho: "" });
     pressKey(cho);
