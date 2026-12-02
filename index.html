@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>헬라어 원문 노트</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="원문 노트">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;500&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#">헬라어 원문 노트</a>
+      <button type="button" class="ref-btn" id="btn-picker" aria-haspopup="dialog">본문 선택</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <div class="titlebar">
+      <h1 id="ref-title">불러오는 중…</h1>
+      <div class="nav-arrows">
+        <button type="button" id="btn-prev" aria-label="이전 장" title="이전 장">‹</button>
+        <button type="button" id="btn-next" aria-label="다음 장" title="다음 장">›</button>
+      </div>
+      <div class="titlebar-tools">
+        <button type="button" class="btn-ghost" id="btn-expand">분석 모두 펼치기</button>
+        <button type="button" class="btn-ghost" id="btn-intro">일러두기</button>
+      </div>
+    </div>
+    <div id="content"></div>
+  </main>
+
+  <dialog id="intro-dialog">
+    <div class="dialog-head">
+      <h2>일러두기</h2>
+      <button type="button" class="btn-ghost" id="btn-close" aria-label="닫기">닫기</button>
+    </div>
+    <div id="intro-body" class="md"></div>
+  </dialog>
+
+  <dialog id="picker-dialog" class="picker-dialog" tabindex="-1" aria-labelledby="picker-title">
+    <div class="dialog-head">
+      <h2 id="picker-title">성경 목차</h2>
+      <button type="button" class="btn-ghost" id="btn-picker-close">닫기</button>
+    </div>
+    <div class="picker-cols">
+      <ul class="col col-book" id="col-book" aria-label="책"></ul>
+      <ul class="col col-ch" id="col-ch" aria-label="장"></ul>
+      <ul class="col col-v" id="col-v" aria-label="절"></ul>
+    </div>
+    <div class="picker-search">
+      <div class="search-bar">
+        <output class="search-text" id="search-text" aria-live="polite"></output>
+        <button type="button" class="search-clear" id="btn-search-clear" aria-label="입력 지우기">✕</button>
+        <button type="button" class="keypad-toggle" id="btn-keypad-toggle" aria-label="키패드 접기" aria-expanded="true">
+          <svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="1" y="1" width="24" height="14" rx="2"/><path d="M5 5h1M9 5h1M13 5h1M17 5h1M21 5h0M5 9h1M9 9h1M13 9h1M17 9h1M21 9h0M8 12h10M9 18l4 3 4-3"/></svg>
+        </button>
+      </div>
+      <div class="keypad" id="keypad"></div>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="books.js"></script>
+  <script src="app.js"></script>
+  <script src="picker.js"></script>
+  <script>
+    // 앱으로 설치·오프라인 사용을 위한 서비스 워커 (http://localhost 또는 https 에서만 동작)
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW 등록 실패", e));
+  </script>
+</body>
+</html>

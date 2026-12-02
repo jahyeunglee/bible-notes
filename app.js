@@ -1,0 +1,223 @@
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const cache = new Map();
+const state = { book: null, data: null, ch: 1, v: 1, expandAll: false };
+
+/**
+ * Claude Docs에서 내보낸 마크다운을 책 데이터로 바꾼다.
+ *   ## 일러두기        → intro
+ *   ## 1장 | 1:1–5 인사 → 단락(section)
+ *   **요점:** …        → 단락 요약
+ *   ### 1:1            → 절, 바로 뒤 "> 헬라어" 인용문이 본문
+ * @param {string} md
+ * @returns {{intro: string, sections: Array<{ch:number,title:string,summary:string,verses:Array<{ch:number,v:number,greek:string,notes:string}>}>}}
+ */
+function parseBook(md) {
+  const lines = md.split(/\r?\n/);
+  const intro = [];
+  const sections = [];
+  let sec = null, verse = null, inIntro = false;
+
+  for (const line of lines) {
+    if (line.startsWith("# ")) continue;
+    const h2 = line.match(/^## (.+)/);
+    if (h2) {
+      verse = null;
+      inIntro = h2[1].trim() === "일러두기";
+      sec = inIntro ? null : { ch: 0, title: h2[1].replace(/^\d+장\s*\|\s*/, "").trim(), summary: [], verses: [] };
+      if (sec) sections.push(sec);
+      continue;
+    }
+    const h3 = line.match(/^### (\d+):(\d+)\s*$/);
+    if (h3 && sec) {
+      verse = { ch: +h3[1], v: +h3[2], greek: "", notes: [] };
+      if (!sec.ch) sec.ch = verse.ch;
+      sec.verses.push(verse);
+      continue;
+    }
+    if (inIntro) intro.push(line);
+    else if (verse) {
+      if (!verse.greek && line.startsWith("> ")) verse.greek = line.slice(2).replace(/\\([\[\]~])/g, "$1");
+      else verse.notes.push(line);
+    } else if (sec) sec.summary.push(line);
+    // 그 밖(제목 아래 바이라인 등)은 버린다
+  }
+
+  return {
+    intro: intro.join("\n").trim(),
+    sections: sections.map((s) => ({
+      ...s,
+      summary: s.summary.join("\n").trim(),
+      verses: s.verses.map((v) => ({ ...v, notes: v.notes.join("\n").trim() })),
+    })),
+  };
+}
+
+/** @param {{sections: Array}} data */
+const allVerses = (data) => data.sections.flatMap((s) => s.verses);
+const chapters = (data) => [...new Set(allVerses(data).map((v) => v.ch))];
+const versesOf = (data, ch) => allVerses(data).filter((v) => v.ch === ch).map((v) => v.v);
+
+/**
+ * "장:절 본문" 줄들을 { "1:1": "본문" } 으로. 빈 본문과 # 줄은 건너뛴다.
+ * @param {string} txt
+ * @returns {Record<string,string>}
+ */
+function parseTranslation(txt) {
+  return Object.fromEntries(txt.split(/\r?\n/)
+    .map((l) => l.match(/^(\d+:\d+)\s+(.+)$/))
+    .filter((m) => m && m[2].trim())
+    .map((m) => [m[1], m[2].trim()]));
+}
+
+async function loadBook(book) {
+  if (cache.has(book.id)) return cache.get(book.id);
+  // file 은 파일 하나 또는 장별 파일 배열. 배열이면 순서대로 이어 붙인다
+  const files = [].concat(book.file);
+  const texts = await Promise.all(files.map(async (f) => {
+    const res = await fetch(f);
+    if (res.status === 404 && files.length > 1) return ""; // 아직 작성 안 된 장은 건너뜀
+    if (!res.ok) throw new Error(`${f}을(를) 불러오지 못했습니다 (${res.status})`);
+    return res.text();
+  }));
+  const data = parseBook(texts.join("\n\n"));
+  if (!allVerses(data).length) throw new Error(`${book.file}에서 절(### 장:절)을 찾지 못했습니다`);
+  let ko = {};
+  if (book.translation) {
+    const r = await fetch(book.translation).catch(() => null);
+    if (r?.ok) ko = parseTranslation(await r.text()); // 번역 파일이 없어도 원문은 보여준다
+  }
+  const full = { ...data, ko };
+  cache.set(book.id, full);
+  return full;
+}
+
+const escapeHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+
+function syncPicker() {
+  $("btn-picker").textContent = `${state.book.name} ${state.ch}장 ${state.v}절`;
+}
+
+/** 헬라어 바로 아래 새한글성경(대조). 번역이 없으면 빈 문자열. */
+function koLine(v) {
+  const text = state.data.ko[`${v.ch}:${v.v}`];
+  // " / " 는 시 형식 줄바꿈
+  return text ? `<span class="verse-ko">${escapeHtml(text).replaceAll(" / ", "<br>")}</span>` : "";
+}
+
+/** 번역이 빈 절은 분석 위에 대한성서공회 해당 장 링크 */
+function koFallback(v) {
+  const { code } = state.book;
+  if (state.data.ko[`${v.ch}:${v.v}`] || !code) return "";
+  return `<p class="ko-link"><a href="https://bible.bskorea.or.kr/bible/NKT/${code}.${v.ch}" target="_blank" rel="noopener">새한글성경 ${v.ch}장 보기 ↗</a></p>`;
+}
+
+function renderChapter() {
+  const { data, ch } = state;
+  const html = data.sections.filter((s) => s.ch === ch).map((s) => `
+    <section class="section">
+      <h2>${s.title}</h2>
+      ${s.summary ? `<div class="section-summary md">${marked.parse(s.summary)}</div>` : ""}
+      ${s.verses.map((v) => `
+        <article class="verse" id="v-${v.ch}-${v.v}" data-v="${v.v}">
+          <button type="button" class="verse-head" aria-expanded="false">
+            <span class="verse-num">${v.v}</span>
+            <span class="verse-text">
+              <span class="verse-greek" lang="grc">${v.greek}</span>
+              ${koLine(v)}
+            </span>
+          </button>
+          <div class="verse-notes">
+            ${koFallback(v)}
+            <div class="md">${marked.parse(v.notes)}</div>
+          </div>
+        </article>`).join("")}
+    </section>`).join("");
+  $("content").innerHTML = html;
+  $("intro-body").innerHTML = data.intro ? marked.parse(data.intro) : "<p>일러두기가 없습니다.</p>";
+}
+
+function highlightVerse(scroll) {
+  const { ch, v, book, expandAll } = state;
+  document.querySelectorAll(".verse").forEach((el) => {
+    const isCur = +el.dataset.v === v;
+    el.classList.toggle("current", isCur);
+    setOpen(el, expandAll || isCur || el.classList.contains("open") && !scroll);
+  });
+  $("ref-title").textContent = `${book.name} ${ch}장`;
+  document.title = `${book.name} ${ch}장 · 헬라어 원문 노트`;
+  const chs = chapters(state.data);
+  const i = chs.indexOf(ch);
+  $("btn-prev").disabled = i <= 0;
+  $("btn-next").disabled = i >= chs.length - 1;
+  if (scroll) $(`v-${ch}-${v}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+function setOpen(el, open) {
+  el.classList.toggle("open", open);
+  el.querySelector(".verse-head").setAttribute("aria-expanded", String(open));
+}
+
+/** 해시(#galatians/1/6)에 맞춰 화면을 그린다. */
+async function route() {
+  const [id, c, vv] = location.hash.slice(1).split("/");
+  const book = window.BOOKS.find((b) => b.id === id) || window.BOOKS[0];
+  try {
+    const data = await loadBook(book);
+    const chs = chapters(data);
+    const ch = chs.includes(+c) ? +c : chs[0];
+    const vs = versesOf(data, ch);
+    const v = vs.includes(+vv) ? +vv : vs[0];
+    const chapterChanged = state.book !== book || state.ch !== ch;
+    Object.assign(state, { book, data, ch, v });
+    if (chapterChanged) renderChapter();
+    syncPicker();
+    highlightVerse(true);
+  } catch (err) {
+    $("ref-title").textContent = book.name;
+    $("content").innerHTML = `<p class="error">${err.message}</p>`;
+  }
+}
+
+const go = (id, ch, v) => { location.hash = `${id}/${ch}/${v}`; };
+
+// 화살표는 장 단위로 넘긴다
+function step(delta) {
+  const chs = chapters(state.data);
+  const next = chs[chs.indexOf(state.ch) + delta];
+  if (next) go(state.book.id, next, versesOf(state.data, next)[0]);
+}
+$("btn-prev").addEventListener("click", () => step(-1));
+$("btn-next").addEventListener("click", () => step(1));
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest("select, input, textarea") || $("intro-dialog").open || $("picker-dialog").open) return;
+  if (e.key === "ArrowLeft") step(-1);
+  if (e.key === "ArrowRight") step(1);
+});
+
+$("content").addEventListener("click", (e) => {
+  const head = e.target.closest(".verse-head");
+  if (!head) return;
+  const el = head.parentElement;
+  const v = +el.dataset.v;
+  if (v === state.v) return setOpen(el, !el.classList.contains("open"));
+  // 다른 절을 누르면 그 절이 선택 절이 된다 (스크롤 없이, 주소만 갱신)
+  state.v = v;
+  history.replaceState(null, "", `#${state.book.id}/${state.ch}/${v}`);
+  syncPicker();
+  highlightVerse(false);
+});
+
+$("btn-expand").addEventListener("click", () => {
+  state.expandAll = !state.expandAll;
+  $("btn-expand").textContent = state.expandAll ? "분석 모두 접기" : "분석 모두 펼치기";
+  document.querySelectorAll(".verse").forEach((el) => setOpen(el, state.expandAll || +el.dataset.v === state.v));
+});
+
+$("btn-intro").addEventListener("click", () => $("intro-dialog").showModal());
+$("btn-close").addEventListener("click", () => $("intro-dialog").close());
+$("intro-dialog").addEventListener("click", (e) => { if (e.target === $("intro-dialog")) $("intro-dialog").close(); });
+
+window.addEventListener("hashchange", route);
+route();

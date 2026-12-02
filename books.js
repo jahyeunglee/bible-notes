@@ -1,0 +1,15 @@
+// 새 책을 추가하려면: books/ 폴더에 마크다운 파일을 넣고 아래 목록에 한 줄 추가하세요.
+// 목록 순서가 곧 드롭다운 순서입니다(성경 순서대로 넣으면 됩니다).
+//   code        : 대한성서공회 사이트의 책 코드 (bible.bskorea.or.kr/bible/NKT/GAL.1 의 GAL)
+//   file        : 마크다운 파일 하나, 또는 장별 파일 배열 (배열이면 순서대로 이어 붙임)
+//   group/abbr  : 목차에서 묶을 분류와 약자
+//   translation : (선택) 한글 번역 파일. 한 줄에 "장:절 본문" 형식
+
+/** books/<id>/00.md(일러두기) ~ books/<id>/<NN>.md(각 장) 목록 */
+const chapterFiles = (id, count) =>
+  Array.from({ length: count + 1 }, (_, i) => `books/${id}/${String(i).padStart(2, "0")}.md`);
+
+window.BOOKS = [
+  { id: "mark", name: "마가복음", group: "복음서", abbr: "막", code: "MRK", file: chapterFiles("mark", 16), translation: "books/mark.ko.txt" },
+  { id: "galatians", name: "갈라디아서", group: "바울서신", abbr: "갈", code: "GAL", file: "books/galatians.md", translation: "books/galatians.ko.txt" },
+];
