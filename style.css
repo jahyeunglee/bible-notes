@@ -290,3 +290,12 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 .fs-sample.notes { font-size: calc(15px * var(--fs-notes)); color: var(--ink-2); }
 .settings-foot { display: flex; justify-content: flex-end; padding: 12px 24px 20px; }
 @media (min-width: 641px) { .icon-btn { margin-left: -14px; } } /* 본문 선택 버튼과 붙여 보이게 (topbar gap 24px) */
+
+/* 좌우로 넘기는 동안: 본문은 흰 종이, 양옆은 회색 바탕 (swipe.js) */
+#content { position: relative; }
+.is-swiping #content { background: var(--bg); }
+.is-swiping #content::before, .is-swiping #content::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 100vw; background: #eceef1;
+}
+.is-swiping #content::before { right: calc(100% + 1px); }
+.is-swiping #content::after { left: calc(100% + 1px); }

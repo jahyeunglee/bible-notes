@@ -11,10 +11,21 @@
   const EDGE_MAX = 80;
   let drag = null;        // { x, y, time, horizontal, canGo, dx, mouse }
 
+  const GAP = 16;          // 장과 장 사이 회색 틈
+  const DURATION = 260;
+  // 본문이 한 장의 종이처럼 밀리고, 옆으로 회색 바탕이 드러난다 (CSS .is-swiping)
+  let pos = 0;
   const setX = (x, animate) => {
-    el.style.transition = animate ? "transform 200ms ease-out, opacity 200ms ease-out" : "none";
-    el.style.transform = x ? `translateX(${x}px)` : "";
-    el.style.opacity = x ? String(1 - Math.min(Math.abs(x) / innerWidth, 1) * 0.6) : "";
+    pos = x;
+    document.documentElement.classList.add("is-swiping");
+    el.style.transition = animate ? `transform ${DURATION}ms cubic-bezier(0.2, 0.8, 0.2, 1)` : "none";
+    el.style.transform = `translateX(${x}px)`;
+    if (!x) setTimeout(() => {
+      if (!drag && pos === 0) {
+        document.documentElement.classList.remove("is-swiping");
+        el.style.transform = el.style.transition = "";
+      }
+    }, animate ? DURATION : 0);
   };
 
   function begin(x, y, time, target, mouse) {
@@ -48,14 +59,16 @@
     drag = null;
     if (!canGo || (Math.abs(dx) < innerWidth * COMMIT && !(speed > FLICK && Math.abs(dx) > 40))) { setX(0, true); return true; }
     const dir = Math.sign(dx);
-    setX(dir * innerWidth, true); // 끌던 방향으로 내보내고
+    const away = dir * (el.offsetWidth + GAP);
+    setX(away, true); // 끌던 방향으로 끝까지 내보내고
     setTimeout(() => {
       addEventListener("hashchange", () => {
-        setX(-dir * innerWidth * 0.3, false); // 새 장은 반대쪽에서 들어온다
+        scrollTo(0, 0); // 새 장은 맨 위에서
+        setX(-away, false); // 반대쪽 화면 밖에 두었다가 밀어 들인다
         requestAnimationFrame(() => requestAnimationFrame(() => setX(0, true)));
       }, { once: true });
       step(dir > 0 ? -1 : 1);
-    }, 180);
+    }, DURATION);
     return true;
   }
 

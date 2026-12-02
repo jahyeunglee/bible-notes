@@ -10,6 +10,7 @@ const chapterFiles = (id, count) =>
   Array.from({ length: count + 1 }, (_, i) => `books/${id}/${String(i).padStart(2, "0")}.md`);
 
 window.BOOKS = [
+  { id: "matthew", name: "마태복음", group: "복음서", abbr: "마", code: "MAT", file: chapterFiles("matthew", 1), translation: "books/matthew.ko.txt" }, // 장을 끝낼 때마다 숫자를 늘림
   { id: "mark", name: "마가복음", group: "복음서", abbr: "막", code: "MRK", file: chapterFiles("mark", 16), translation: "books/mark.ko.txt" },
   { id: "galatians", name: "갈라디아서", group: "바울서신", abbr: "갈", code: "GAL", file: "books/galatians.md", translation: "books/galatians.ko.txt" },
 ];
