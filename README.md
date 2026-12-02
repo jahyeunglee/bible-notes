@@ -4,7 +4,7 @@
 마가복음부터 한 권씩 추가하고 있습니다. 빌드 과정 없는 정적 파일이라 GitHub Pages에 올리면 바로 작동합니다.
 
 - 사이트: https://jahyeunglee.github.io/bible-notes/
-- 지금 들어 있는 책: 마가복음(1–16장), 갈라디아서(1–6장)
+- 지금 들어 있는 책: 마태복음(작업 중), 마가복음(1–16장), 갈라디아서(1–6장)
 
 ## 화면 구성
 
@@ -31,7 +31,7 @@ books.js                                     책 목록
 books/mark/00.md                             마가복음 일러두기
 books/mark/01.md … 16.md                     마가복음 장별 분석
 books/mark.ko.txt                            마가복음 새한글성경
-books/galatians.md, galatians.ko.txt         갈라디아서 (한 파일 형식)
+books/matthew/, books/galatians/ …             다른 책도 같은 구조 (00.md 일러두기 + 장별 파일)
 manifest.webmanifest  sw.js  icons/          앱 설치·오프라인용
 ```
 
@@ -55,7 +55,7 @@ manifest.webmanifest  sw.js  icons/          앱 설치·오프라인용
    ```
    - `group` / `abbr`: 목차의 분류와 약자
    - `code`: 대한성서공회 사이트의 책 코드. 번역이 빈 절에 그 장 링크를 띄울 때 씀
-   - `file`: 장별 파일이면 `chapterFiles(id, 장 수)`, 한 파일이면 `"books/galatians.md"`
+   - `file`: `chapterFiles(id, 장 수)`. 장을 새로 끝낼 때마다 숫자를 늘림
 
 ### 분석 마크다운 형식
 
