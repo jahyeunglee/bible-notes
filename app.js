@@ -2,7 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const cache = new Map();
-const state = { book: null, data: null, ch: 1, v: 1, expandAll: false };
+const state = { book: null, data: null, ch: 1, v: 1, expandAll: false, sel: null }; // sel: 선택한 절 범위 { a, b } (없으면 null)
 
 /**
  * Claude Docs에서 내보낸 마크다운을 책 데이터로 바꾼다.
@@ -129,7 +129,6 @@ function renderChapter() {
             </span>
           </button>
           <div class="verse-notes">
-            <div class="verse-tools"><button type="button" class="verse-copy" data-copy="${v.ch}:${v.v}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>복사</button></div>
             ${koFallback(v)}
             <div class="md">${marked.parse(v.notes)}</div>
           </div>
@@ -158,16 +157,53 @@ function chapterNav() {
   return `<nav class="chapter-nav" aria-label="장 이동">${link(-1, "prev", "<span aria-hidden=\"true\">‹</span> 이전 장")}${link(1, "next", "다음 장 <span aria-hidden=\"true\">›</span>")}</nav>`;
 }
 
-function highlightVerse(scroll) {
-  const { ch, v, book, expandAll } = state;
+/** 선택 범위(state.sel)를 화면에 반영: 선택한 절은 파란 배경 + 분석 펼침, 아래 선택 막대 표시 */
+function applySelection() {
+  const { sel, expandAll } = state;
   document.querySelectorAll(".verse").forEach((el) => {
-    const isCur = +el.dataset.v === v;
-    el.classList.toggle("current", isCur);
-    setOpen(el, expandAll || isCur || el.classList.contains("open") && !scroll);
+    const v = +el.dataset.v;
+    const on = !!sel && v >= sel.a && v <= sel.b;
+    el.classList.toggle("current", on);
+    setOpen(el, expandAll || on);
   });
+  $("sel-bar").hidden = !sel;
+}
+
+/**
+ * 절을 눌렀을 때 다음 선택 범위.
+ *  없음 → 그 절 / 한 절 a에서 a → 해제, 다른 절 → 두 절 사이 전부
+ *  범위 a–b에서: a → (a+1)–b, 안쪽 m → a–m(뒤는 풀림), b → a–(b−1), 바깥 → 그 절까지 넓힘
+ */
+function nextSelection(sel, v) {
+  if (!sel) return { a: v, b: v };
+  const { a, b } = sel;
+  if (a === b) return v === a ? null : { a: Math.min(a, v), b: Math.max(a, v) };
+  if (v === a) return { a: a + 1, b };
+  if (v === b) return { a, b: b - 1 };
+  if (v > a && v < b) return { a, b: v };
+  return { a: Math.min(a, v), b: Math.max(b, v) };
+}
+console.assert(JSON.stringify(nextSelection({ a: 2, b: 5 }, 3)) === '{"a":2,"b":3}' && nextSelection({ a: 4, b: 4 }, 4) === null && nextSelection({ a: 2, b: 5 }, 2).a === 3);
+
+function setSelection(sel) {
+  state.sel = sel;
+  if (sel) {
+    state.v = sel.a;
+    history.replaceState(null, "", `#${state.book.id}/${state.ch}/${sel.a}`);
+    syncPicker();
+  }
+  applySelection();
+}
+
+function highlightVerse(scroll) {
+  const { ch, v, book } = state;
+  applySelection();
   $("ref-title").textContent = `${book.name} ${ch}장`;
   document.title = `${book.name} ${ch}장 · KO-GRC`;
-  if (scroll) $(`v-${ch}-${v}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  if (!scroll) return;
+  // 장의 첫 절이면 맨 위(제목·요점)부터, 아니면 그 절로
+  if (v === versesOf(state.data, ch)[0]) scrollTo({ top: 0, behavior: "smooth" });
+  else $(`v-${ch}-${v}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 function setOpen(el, open) {
@@ -186,7 +222,7 @@ async function route() {
     const vs = versesOf(data, ch);
     const v = vs.includes(+vv) ? +vv : vs[0];
     const chapterChanged = state.book !== book || state.ch !== ch;
-    Object.assign(state, { book, data, ch, v });
+    Object.assign(state, { book, data, ch, v, sel: null }); // 들어올 때는 아무 절도 선택하지 않음
     if (c === "last") history.replaceState(null, "", `#${book.id}/${ch}/${v}`);
     if (chapterChanged) renderChapter();
     syncPicker();
@@ -215,23 +251,15 @@ $("content").addEventListener("click", (e) => {
   if (stepBtn) return step(+stepBtn.dataset.step);
   const head = e.target.closest(".verse-head");
   if (!head) return;
-  const el = head.parentElement;
-  const v = +el.dataset.v;
-  if (v === state.v && el.classList.contains("current")) return setOpen(el, !el.classList.contains("open"));
-  // 다른 절을 누르면 그 절이 선택 절이 된다 (스크롤 없이, 주소만 갱신)
-  state.v = v;
-  history.replaceState(null, "", `#${state.book.id}/${state.ch}/${v}`);
-  syncPicker();
-  highlightVerse(false);
+  setSelection(nextSelection(state.sel, +head.parentElement.dataset.v));
 });
+$("btn-sel-clear").addEventListener("click", () => setSelection(null));
 
 $("btn-expand").addEventListener("click", () => {
   state.expandAll = !state.expandAll;
   $("btn-expand").textContent = state.expandAll ? "분석 모두 접기" : "분석 모두 펼치기";
-  document.querySelectorAll(".verse").forEach((el) => {
-    setOpen(el, state.expandAll);
-    if (!state.expandAll) el.classList.remove("current"); // 모두 접기: 파란 표시도 지워 흰 배경만
-  });
+  if (state.expandAll) applySelection();
+  else setSelection(null); // 모두 접기: 선택(파란 표시)도 해제해 흰 배경만
 });
 
 $("btn-intro").addEventListener("click", () => $("intro-dialog").showModal());
