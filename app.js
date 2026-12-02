@@ -134,8 +134,27 @@ function renderChapter() {
           </div>
         </article>`).join("")}
     </section>`).join("");
-  $("content").innerHTML = html;
+  $("content").innerHTML = html + chapterNav();
   $("intro-body").innerHTML = data.intro ? marked.parse(data.intro) : "<p>일러두기가 없습니다.</p>";
+}
+
+/**
+ * 이전/다음 장. 책 끝에서는 books.js 순서상 옆 책으로 넘어가고,
+ * 목록 맨 앞 책의 첫 장·맨 뒤 책의 마지막 장이면 null (지금은 마가 1장 / 갈라디아 6장).
+ */
+function neighbor(delta) {
+  const chs = chapters(state.data);
+  const ch = chs[chs.indexOf(state.ch) + delta];
+  if (ch) return { id: state.book.id, ch };
+  const book = window.BOOKS[window.BOOKS.indexOf(state.book) + delta];
+  if (!book) return null;
+  return { id: book.id, ch: delta < 0 ? "last" : 1 };
+}
+
+function chapterNav() {
+  const link = (delta, cls, text) =>
+    neighbor(delta) ? `<button type="button" class="${cls}" data-step="${delta}">${text}</button>` : "<span></span>";
+  return `<nav class="chapter-nav" aria-label="장 이동">${link(-1, "prev", "<span aria-hidden=\"true\">‹</span> 이전 장")}${link(1, "next", "다음 장 <span aria-hidden=\"true\">›</span>")}</nav>`;
 }
 
 function highlightVerse(scroll) {
@@ -147,10 +166,8 @@ function highlightVerse(scroll) {
   });
   $("ref-title").textContent = `${book.name} ${ch}장`;
   document.title = `${book.name} ${ch}장 · 헬라어 원문 노트`;
-  const chs = chapters(state.data);
-  const i = chs.indexOf(ch);
-  $("btn-prev").disabled = i <= 0;
-  $("btn-next").disabled = i >= chs.length - 1;
+  $("btn-prev").disabled = !neighbor(-1);
+  $("btn-next").disabled = !neighbor(1);
   if (scroll) $(`v-${ch}-${v}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
@@ -166,11 +183,12 @@ async function route() {
   try {
     const data = await loadBook(book);
     const chs = chapters(data);
-    const ch = chs.includes(+c) ? +c : chs[0];
+    const ch = c === "last" ? chs[chs.length - 1] : chs.includes(+c) ? +c : chs[0];
     const vs = versesOf(data, ch);
     const v = vs.includes(+vv) ? +vv : vs[0];
     const chapterChanged = state.book !== book || state.ch !== ch;
     Object.assign(state, { book, data, ch, v });
+    if (c === "last") history.replaceState(null, "", `#${book.id}/${ch}/${v}`);
     if (chapterChanged) renderChapter();
     syncPicker();
     highlightVerse(true);
@@ -182,11 +200,10 @@ async function route() {
 
 const go = (id, ch, v) => { location.hash = `${id}/${ch}/${v}`; };
 
-// 화살표는 장 단위로 넘긴다
+// 화살표·아래 버튼은 장 단위로 넘긴다 (책 경계 넘어감)
 function step(delta) {
-  const chs = chapters(state.data);
-  const next = chs[chs.indexOf(state.ch) + delta];
-  if (next) go(state.book.id, next, versesOf(state.data, next)[0]);
+  const n = neighbor(delta);
+  if (n) location.hash = `${n.id}/${n.ch}`;
 }
 $("btn-prev").addEventListener("click", () => step(-1));
 $("btn-next").addEventListener("click", () => step(1));
@@ -197,6 +214,8 @@ document.addEventListener("keydown", (e) => {
 });
 
 $("content").addEventListener("click", (e) => {
+  const stepBtn = e.target.closest("[data-step]");
+  if (stepBtn) return step(+stepBtn.dataset.step);
   const head = e.target.closest(".verse-head");
   if (!head) return;
   const el = head.parentElement;
