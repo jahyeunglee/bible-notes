@@ -166,8 +166,6 @@ function highlightVerse(scroll) {
   });
   $("ref-title").textContent = `${book.name} ${ch}장`;
   document.title = `${book.name} ${ch}장 · 헬라어 원문 노트`;
-  $("btn-prev").disabled = !neighbor(-1);
-  $("btn-next").disabled = !neighbor(1);
   if (scroll) $(`v-${ch}-${v}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
@@ -200,15 +198,13 @@ async function route() {
 
 const go = (id, ch, v) => { location.hash = `${id}/${ch}/${v}`; };
 
-// 화살표·아래 버튼은 장 단위로 넘긴다 (책 경계 넘어감)
+// 아래 버튼·좌우 끌기·키보드 ← → 는 장 단위로 넘긴다 (책 경계 넘어감)
 function step(delta) {
   const n = neighbor(delta);
   if (n) location.hash = `${n.id}/${n.ch}`;
 }
-$("btn-prev").addEventListener("click", () => step(-1));
-$("btn-next").addEventListener("click", () => step(1));
 document.addEventListener("keydown", (e) => {
-  if (e.target.closest("select, input, textarea") || $("intro-dialog").open || $("picker-dialog").open) return;
+  if (e.target.closest("select, input, textarea") || document.querySelector("dialog[open]")) return;
   if (e.key === "ArrowLeft") step(-1);
   if (e.key === "ArrowRight") step(1);
 });
@@ -220,7 +216,7 @@ $("content").addEventListener("click", (e) => {
   if (!head) return;
   const el = head.parentElement;
   const v = +el.dataset.v;
-  if (v === state.v) return setOpen(el, !el.classList.contains("open"));
+  if (v === state.v && el.classList.contains("current")) return setOpen(el, !el.classList.contains("open"));
   // 다른 절을 누르면 그 절이 선택 절이 된다 (스크롤 없이, 주소만 갱신)
   state.v = v;
   history.replaceState(null, "", `#${state.book.id}/${state.ch}/${v}`);
@@ -231,7 +227,10 @@ $("content").addEventListener("click", (e) => {
 $("btn-expand").addEventListener("click", () => {
   state.expandAll = !state.expandAll;
   $("btn-expand").textContent = state.expandAll ? "분석 모두 접기" : "분석 모두 펼치기";
-  document.querySelectorAll(".verse").forEach((el) => setOpen(el, state.expandAll || +el.dataset.v === state.v));
+  document.querySelectorAll(".verse").forEach((el) => {
+    setOpen(el, state.expandAll);
+    if (!state.expandAll) el.classList.remove("current"); // 모두 접기: 파란 표시도 지워 흰 배경만
+  });
 });
 
 $("btn-intro").addEventListener("click", () => $("intro-dialog").showModal());

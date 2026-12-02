@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>헬라어 원문 노트</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
@@ -22,16 +22,15 @@
     <div class="topbar-inner">
       <a class="brand" href="#">헬라어 원문 노트</a>
       <button type="button" class="ref-btn" id="btn-picker" aria-haspopup="dialog">본문 선택</button>
+      <button type="button" class="icon-btn" id="btn-settings" aria-haspopup="dialog" aria-label="글자 크기 설정" title="글자 크기">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
     </div>
   </header>
 
   <main class="page">
     <div class="titlebar">
       <h1 id="ref-title">불러오는 중…</h1>
-      <div class="nav-arrows">
-        <button type="button" id="btn-prev" aria-label="이전 장" title="이전 장">‹</button>
-        <button type="button" id="btn-next" aria-label="다음 장" title="다음 장">›</button>
-      </div>
       <div class="titlebar-tools">
         <button type="button" class="btn-ghost" id="btn-expand">분석 모두 펼치기</button>
         <button type="button" class="btn-ghost" id="btn-intro">일러두기</button>
@@ -46,6 +45,17 @@
       <button type="button" class="btn-ghost" id="btn-close" aria-label="닫기">닫기</button>
     </div>
     <div id="intro-body" class="md"></div>
+  </dialog>
+
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-head">
+      <h2 id="settings-title">글자 크기</h2>
+      <button type="button" class="btn-ghost" id="btn-settings-close">닫기</button>
+    </div>
+    <div class="settings-body" id="settings-body"></div>
+    <div class="settings-foot">
+      <button type="button" class="btn-ghost" id="btn-settings-reset">기본 크기로</button>
+    </div>
   </dialog>
 
   <dialog id="picker-dialog" class="picker-dialog" tabindex="-1" aria-labelledby="picker-title">
@@ -74,6 +84,9 @@
   <script src="books.js"></script>
   <script src="app.js"></script>
   <script src="picker.js"></script>
+  <script src="swipe.js"></script>
+  <script src="smooth-scroll.js"></script>
+  <script src="settings.js"></script>
   <script>
     // 앱으로 설치·오프라인 사용을 위한 서비스 워커 (http://localhost 또는 https 에서만 동작)
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch((e) => console.warn("SW 등록 실패", e));

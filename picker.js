@@ -161,7 +161,14 @@ function pressKey(k) {
   const field = stage === "ch" ? "ch" : "v";
   if (query[field].length >= MAX_DIGITS || (!query[field] && k === "0")) return;
   query[field] += k;
-  if (stage === "ch" && validCh()) picked.ch = +query.ch; // 입력하는 대로 장 칸이 따라온다
+  if (stage === "v" && validV() && !versesOf(pickedData(), picked.ch).some((v) => v !== +query.v && String(v).startsWith(query.v))) {
+    return finish(+query.v); // 절도 더 이을 번호가 없으면 바로 이동
+  }
+  if (stage === "ch" && validCh()) {
+    picked.ch = +query.ch; // 입력하는 대로 장 칸이 따라온다
+    // 더 이을 수 있는 장이 없으면(마가 2 → 20장대 없음) 장 버튼 없이 바로 절 고르기로
+    if (!chapters(pickedData()).some((c) => c !== picked.ch && String(c).startsWith(query.ch))) return selectChapter(picked.ch);
+  }
   renderPicker();
   if (stage === "ch") $("col-v").scrollTop = 0;
 }
