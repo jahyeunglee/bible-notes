@@ -14,6 +14,7 @@ window.BOOKS = [
   { id: "mark", name: "마가복음", group: "복음서", abbr: "막", code: "MRK", file: chapterFiles("mark", 16), translation: "books/mark.ko.txt" },
   { id: "luke", name: "누가복음", group: "복음서", abbr: "눅", code: "LUK", file: chapterFiles("luke", 24), translation: "books/luke.ko.txt" },
   { id: "john", name: "요한복음", group: "복음서", abbr: "요", code: "JHN", file: chapterFiles("john", 21), translation: "books/john.ko.txt" },
-  { id: "acts", name: "사도행전", group: "역사서", abbr: "행", code: "ACT", file: chapterFiles("acts", 0), translation: "books/acts.ko.txt" },
+  { id: "acts", name: "사도행전", group: "역사서", abbr: "행", code: "ACT", file: chapterFiles("acts", 28), translation: "books/acts.ko.txt" },
+  { id: "romans", name: "로마서", group: "바울서신", abbr: "롬", code: "ROM", file: chapterFiles("romans", 16), translation: "books/romans.ko.txt" },
   { id: "galatians", name: "갈라디아서", group: "바울서신", abbr: "갈", code: "GAL", file: chapterFiles("galatians", 6), translation: "books/galatians.ko.txt" },
 ];
