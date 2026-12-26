@@ -16,5 +16,7 @@ window.BOOKS = [
   { id: "john", name: "요한복음", group: "복음서", abbr: "요", code: "JHN", file: chapterFiles("john", 21), translation: "books/john.ko.txt" },
   { id: "acts", name: "사도행전", group: "역사서", abbr: "행", code: "ACT", file: chapterFiles("acts", 28), translation: "books/acts.ko.txt" },
   { id: "romans", name: "로마서", group: "바울서신", abbr: "롬", code: "ROM", file: chapterFiles("romans", 16), translation: "books/romans.ko.txt" },
+  { id: "1corinthians", name: "고린도전서", group: "바울서신", abbr: "고전", code: "1CO", file: chapterFiles("1corinthians", 16), translation: "books/1corinthians.ko.txt" },
+  { id: "2corinthians", name: "고린도후서", group: "바울서신", abbr: "고후", code: "2CO", file: chapterFiles("2corinthians", 1), translation: "books/2corinthians.ko.txt" },
   { id: "galatians", name: "갈라디아서", group: "바울서신", abbr: "갈", code: "GAL", file: chapterFiles("galatians", 6), translation: "books/galatians.ko.txt" },
 ];
